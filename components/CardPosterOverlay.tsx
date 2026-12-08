@@ -62,6 +62,7 @@ export function CardPosterOverlay({
   onWebSearch,
   onExplore,
   onDelete,
+  onDetailsClick,
   hideToggles,
   tvProgress,
   readProgress,
@@ -75,6 +76,7 @@ export function CardPosterOverlay({
   onWebSearch?: () => void;
   onExplore?: () => void;
   onDelete?: () => void;
+  onDetailsClick?: () => void;
   hideToggles?: boolean;
   tvProgress?: { watched: number; total: number };
   readProgress?: number | null;
@@ -89,6 +91,18 @@ export function CardPosterOverlay({
 
   return (
     <>
+      {onDetailsClick && (
+        <button
+          type="button"
+          title="Details"
+          aria-label="Show details"
+          onClick={(e) => stop(e, onDetailsClick)}
+          className="media-detail-trigger badge-icon absolute top-2 left-2 z-20 opacity-0 group-hover/poster:opacity-100 focus-visible:opacity-100 pointer-events-auto bg-black/60 border-white/20 text-white/90 text-[0.65rem] font-bold"
+        >
+          i
+        </button>
+      )}
+
       <div className="status-icon-row absolute top-2 right-2 z-10 flex gap-1 flex-nowrap items-center pointer-events-none">
         {tvProgress && tvProgress.total > 0 && (
           <span

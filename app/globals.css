@@ -187,6 +187,41 @@ button.badge-icon:hover {
   max-height: 42%;
 }
 
+.media-detail-panel {
+  z-index: 20;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.media-detail-panel-drawer {
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.media-detail-panel-inner {
+  animation: mediaDetailFade 0.15s ease;
+}
+
+.media-detail-panel-content {
+  animation: mediaDetailFade 0.15s ease;
+}
+
+@keyframes mediaDetailFade {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.group\/poster:hover .media-detail-trigger,
+.media-detail-trigger:focus-visible {
+  opacity: 1;
+}
+
 .card-watched {
   border-color: rgba(61, 158, 106, 0.45) !important;
   box-shadow: 0 0 0 1px rgba(61, 158, 106, 0.12);

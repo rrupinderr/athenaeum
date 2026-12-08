@@ -30,6 +30,10 @@ Open [http://localhost:3000/directors](http://localhost:3000/directors).
 
 OpenSubtitles/TMDB credentials stay in `F:\movies\_scripts\config.json` only.
 
+## Taste export (Goodreads + Letterboxd)
+
+Goodreads/Letterboxd taste CSVs live in the **Writer's Room** repo: `data/taste/`. Sync with `npm run sync` in that repo's `tools/taste-sync/`.
+
 ## Architecture
 
 - **F:\movies** — media files, sync scripts, rebuild via `athenaeum.ps1`

@@ -6,6 +6,7 @@ import { WebSearchIcon } from "./icons/WebSearchIcon";
 import { useLibrary } from "./LibraryProvider";
 import { DiscoverProvider, useDiscover } from "./DiscoverContext";
 import { DiscoverPanel } from "./DiscoverPanel";
+import { MediaDetailProvider } from "./MediaDetailContext";
 import type { StateFilter, TypeFilter } from "@/lib/filters";
 import { buildWebSearchUrl } from "@/lib/web-search";
 
@@ -197,9 +198,15 @@ function LibraryShellInner({
 }
 
 export function LibraryShell(props: React.ComponentProps<typeof LibraryShellInner>) {
+  const pathname = usePathname();
+  const mediaDetailEnabled =
+    pathname.startsWith("/directors") || pathname.startsWith("/genres");
+
   return (
     <DiscoverProvider>
-      <LibraryShellInner {...props} />
+      <MediaDetailProvider enabled={mediaDetailEnabled}>
+        <LibraryShellInner {...props} />
+      </MediaDetailProvider>
     </DiscoverProvider>
   );
 }

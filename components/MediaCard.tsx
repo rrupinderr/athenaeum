@@ -26,6 +26,7 @@ import { openWebSearch } from "@/lib/web-search";
 import { isTvSeries, seriesProgress } from "@/lib/series";
 
 import { useCastDiscover } from "./useCastDiscover";
+import { useMediaDetail, useMediaDetailActions } from "./MediaDetailContext";
 import { useTmdbCredits } from "./useTmdbCredits";
 
 
@@ -161,6 +162,16 @@ export function MediaCard({ title }: { title: MediaTitle }) {
   } = useLibrary();
 
   const { onCastClick } = useCastDiscover();
+  const mediaDetail = useMediaDetail();
+  const { openDetail, detailPanelEnabled } = useMediaDetailActions();
+
+  const detailActive = detailPanelEnabled && mediaDetail?.activeTitle?.id === title.id;
+
+  function handleTitleDetailClick(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    openDetail?.(title);
+  }
 
   const [subtitleOpen, setSubtitleOpen] = useState(false);
 
@@ -280,9 +291,7 @@ export function MediaCard({ title }: { title: MediaTitle }) {
       onMouseEnter={() => setHovered(true)}
 
       onMouseLeave={() => {
-
         if (!directorPeek) setHovered(false);
-
       }}
 
     >
@@ -325,26 +334,22 @@ export function MediaCard({ title }: { title: MediaTitle }) {
 
       )}
 
-      <CardHoverInfo
-
-        directors={hoverDirectors}
-
-        cast={credits?.cast}
-
-        genres={title.genres}
-
-        onDirectorClick={library ? handleDirectorClick : undefined}
-
-        onCastClick={onCastClick}
-
-        activeDirector={directorPeek}
-
-        reserveToolbar
-
-      />
+      <div className={detailPanelEnabled ? "lg:hidden" : undefined}>
+        <CardHoverInfo
+          directors={hoverDirectors}
+          cast={credits?.cast}
+          genres={title.genres}
+          overview={title.overview}
+          showOverview={!detailPanelEnabled}
+          onDirectorClick={library ? handleDirectorClick : undefined}
+          onCastClick={onCastClick}
+          activeDirector={directorPeek}
+          reserveToolbar
+        />
+      </div>
 
       {directorPeek && library && (
-
+        <div className={detailPanelEnabled ? "lg:hidden" : undefined}>
         <DirectorFilmPeek
 
           director={directorPeek}
@@ -362,7 +367,7 @@ export function MediaCard({ title }: { title: MediaTitle }) {
           }}
 
         />
-
+        </div>
       )}
 
     </div>
@@ -375,7 +380,22 @@ export function MediaCard({ title }: { title: MediaTitle }) {
 
     <div className="p-3">
 
-      <h3 className="text-sm font-semibold leading-snug line-clamp-2">{title.title}</h3>
+      <h3 className="text-sm font-semibold leading-snug line-clamp-2">
+        {detailPanelEnabled ? (
+          <button
+            type="button"
+            onClick={handleTitleDetailClick}
+            className={`text-left w-full hover:underline ${
+              detailActive ? "text-[var(--accent2-bright)]" : "text-[var(--text)]"
+            }`}
+            title="Open details"
+          >
+            {title.title}
+          </button>
+        ) : (
+          title.title
+        )}
+      </h3>
 
       <p className="text-xs text-[var(--muted)] mt-1 flex items-center gap-1.5 flex-wrap">
 
@@ -431,7 +451,9 @@ export function MediaCard({ title }: { title: MediaTitle }) {
 
           href={`/tv/${encodeURIComponent(title.id)}`}
 
-          className={`group card-hover block relative bg-[var(--surface)] rounded-xl overflow-hidden border ${borderClass}`}
+          className={`group card-hover block relative bg-[var(--surface)] rounded-xl overflow-hidden border ${borderClass} ${
+            detailActive ? "ring-1 ring-[var(--accent2-bright)]" : ""
+          }`}
 
           onClick={(e) => {
 
@@ -463,7 +485,9 @@ export function MediaCard({ title }: { title: MediaTitle }) {
 
       <article
 
-        className={`group card-hover relative bg-[var(--surface)] rounded-xl overflow-hidden border cursor-pointer ${borderClass}`}
+        className={`group card-hover relative bg-[var(--surface)] rounded-xl overflow-hidden border cursor-pointer ${borderClass} ${
+          detailActive ? "ring-1 ring-[var(--accent2-bright)]" : ""
+        }`}
 
         onClick={() => {
 

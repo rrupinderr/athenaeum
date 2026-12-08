@@ -15,6 +15,7 @@ import { collectMedia, filterMediaByQuery, filterSidebarLabels } from "@/lib/sea
 import { CategoryChips } from "./CategoryChips";
 import { LibraryShell } from "./LibraryShell";
 import { MediaCard } from "./MediaCard";
+import { MediaDetailPanel } from "./MediaDetailPanel";
 import { MissingFilmCard } from "./MissingFilmCard";
 import { useLibrary } from "./LibraryProvider";
 import { MovieRouletteModal } from "./MovieRouletteModal";
@@ -186,6 +187,7 @@ export function GenresView() {
             ))}
           </div>
         </main>
+        <MediaDetailPanel />
       </div>
       <MovieRouletteModal
         open={rouletteOpen}
@@ -388,6 +390,7 @@ export function DirectorsView() {
             </section>
           )}
         </main>
+        <MediaDetailPanel />
       </div>
     </LibraryShell>
   );
