@@ -9,12 +9,26 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { MediaTitle } from "@/types/library";
+import type { FilmographyItem, MediaTitle } from "@/types/library";
+
+export type MediaDetailSelection =
+  | { kind: "library"; title: MediaTitle }
+  | { kind: "missing"; item: FilmographyItem };
+
+export function isLibraryDetailActive(selection: MediaDetailSelection | null | undefined, title: MediaTitle) {
+  return selection?.kind === "library" && selection.title.id === title.id;
+}
+
+export function isMissingDetailActive(selection: MediaDetailSelection | null | undefined, item: FilmographyItem) {
+  return selection?.kind === "missing" && selection.item.tmdb_id === item.tmdb_id;
+}
 
 type MediaDetailContextValue = {
-  activeTitle: MediaTitle | null;
+  activeSelection: MediaDetailSelection | null;
   isOpen: boolean;
-  openDetail: (title: MediaTitle) => void;
+  openDetail: (selection: MediaDetailSelection) => void;
+  openLibraryDetail: (title: MediaTitle) => void;
+  openMissingDetail: (item: FilmographyItem) => void;
   closeDetail: () => void;
   detailPanelEnabled: boolean;
 };
@@ -28,38 +42,50 @@ export function MediaDetailProvider({
   children: ReactNode;
   enabled?: boolean;
 }) {
-  const [activeTitle, setActiveTitle] = useState<MediaTitle | null>(null);
+  const [activeSelection, setActiveSelection] = useState<MediaDetailSelection | null>(null);
 
   const openDetail = useCallback(
-    (title: MediaTitle) => {
+    (selection: MediaDetailSelection) => {
       if (!enabled) return;
-      setActiveTitle(title);
+      setActiveSelection(selection);
     },
     [enabled]
   );
 
+  const openLibraryDetail = useCallback(
+    (title: MediaTitle) => openDetail({ kind: "library", title }),
+    [openDetail]
+  );
+
+  const openMissingDetail = useCallback(
+    (item: FilmographyItem) => openDetail({ kind: "missing", item }),
+    [openDetail]
+  );
+
   const closeDetail = useCallback(() => {
-    setActiveTitle(null);
+    setActiveSelection(null);
   }, []);
 
   useEffect(() => {
-    if (!activeTitle) return;
+    if (!activeSelection) return;
     function onKey(e: KeyboardEvent) {
       if (e.key === "Escape") closeDetail();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeTitle, closeDetail]);
+  }, [activeSelection, closeDetail]);
 
   const value = useMemo(
     () => ({
-      activeTitle: enabled ? activeTitle : null,
-      isOpen: enabled && activeTitle != null,
+      activeSelection: enabled ? activeSelection : null,
+      isOpen: enabled && activeSelection != null,
       openDetail,
+      openLibraryDetail,
+      openMissingDetail,
       closeDetail,
       detailPanelEnabled: enabled,
     }),
-    [activeTitle, openDetail, closeDetail, enabled]
+    [activeSelection, openDetail, openLibraryDetail, openMissingDetail, closeDetail, enabled]
   );
 
   return <MediaDetailContext.Provider value={value}>{children}</MediaDetailContext.Provider>;
@@ -73,6 +99,8 @@ export function useMediaDetailActions() {
   const ctx = useMediaDetail();
   return {
     openDetail: ctx?.openDetail,
+    openLibraryDetail: ctx?.openLibraryDetail,
+    openMissingDetail: ctx?.openMissingDetail,
     closeDetail: ctx?.closeDetail,
     detailPanelEnabled: ctx?.detailPanelEnabled ?? false,
   };

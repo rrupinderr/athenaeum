@@ -10,12 +10,17 @@ import type { FilmographyItem } from "@/types/library";
 import { playPath, useLibrary } from "./LibraryProvider";
 import { useDirectorNavigation } from "./useDirectorNavigation";
 import { useCastDiscover } from "./useCastDiscover";
+import { isMissingDetailActive, useMediaDetail, useMediaDetailActions } from "./MediaDetailContext";
 import { useTmdbCredits } from "./useTmdbCredits";
 
 export function MissingFilmCard({ item }: { item: FilmographyItem }) {
   const { watched, favorites, toast } = useLibrary();
   const { onDirectorClick } = useDirectorNavigation();
   const { onCastClick } = useCastDiscover();
+  const mediaDetail = useMediaDetail();
+  const { openMissingDetail, detailPanelEnabled } = useMediaDetailActions();
+  const detailActive =
+    detailPanelEnabled && isMissingDetailActive(mediaDetail?.activeSelection, item);
   const [hovered, setHovered] = useState(false);
   const credits = useTmdbCredits(item.tmdb_id, "movie", hovered);
   const stateId = resolveFilmographyStateId(item);
@@ -47,7 +52,9 @@ export function MissingFilmCard({ item }: { item: FilmographyItem }) {
 
   return (
     <article
-      className={`card-hover group relative rounded-xl overflow-hidden border cursor-pointer bg-[var(--surface)] ${borderClass}`}
+      className={`card-hover group relative rounded-xl overflow-hidden border cursor-pointer bg-[var(--surface)] ${borderClass} ${
+        detailActive ? "ring-1 ring-[var(--accent2-bright)]" : ""
+      }`}
       onClick={handleClick}
       onContextMenu={openTmdb}
       aria-label={item.in_library ? `Play ${item.title}` : `Search 1337x for ${item.title}`}
@@ -73,19 +80,41 @@ export function MissingFilmCard({ item }: { item: FilmographyItem }) {
         ) : (
           <span className="text-3xl opacity-30">🎬</span>
         )}
-        <CardHoverInfo
-          directors={credits?.directors}
-          cast={credits?.cast}
-          onDirectorClick={onDirectorClick}
-          onCastClick={onCastClick}
-          reserveToolbar
-        />
+        <div className={detailPanelEnabled ? "lg:hidden" : undefined}>
+          <CardHoverInfo
+            directors={credits?.directors}
+            cast={credits?.cast}
+            overview={item.overview}
+            onDirectorClick={onDirectorClick}
+            onCastClick={onCastClick}
+            reserveToolbar
+          />
+        </div>
         <CardMarkToolbar stateId={stateId} tmdbUrl={item.tmdb_url} onTmdbClick={openTmdb} />
         <CardMarkIcons stateId={stateId} />
       </div>
 
       <div className="p-3">
-        <h3 className="text-sm font-semibold leading-snug line-clamp-2">{item.title}</h3>
+        <h3 className="text-sm font-semibold leading-snug line-clamp-2">
+          {detailPanelEnabled ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                openMissingDetail?.(item);
+              }}
+              className={`text-left w-full hover:underline ${
+                detailActive ? "text-[var(--accent2-bright)]" : "text-[var(--text)]"
+              }`}
+              title="Open details"
+            >
+              {item.title}
+            </button>
+          ) : (
+            item.title
+          )}
+        </h3>
         <p className="text-xs text-[var(--muted)] mt-1">{item.year || "—"}</p>
       </div>
     </article>

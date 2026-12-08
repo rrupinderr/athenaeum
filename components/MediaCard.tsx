@@ -26,7 +26,7 @@ import { openWebSearch } from "@/lib/web-search";
 import { isTvSeries, seriesProgress } from "@/lib/series";
 
 import { useCastDiscover } from "./useCastDiscover";
-import { useMediaDetail, useMediaDetailActions } from "./MediaDetailContext";
+import { isLibraryDetailActive, useMediaDetail, useMediaDetailActions } from "./MediaDetailContext";
 import { useTmdbCredits } from "./useTmdbCredits";
 
 
@@ -163,14 +163,15 @@ export function MediaCard({ title }: { title: MediaTitle }) {
 
   const { onCastClick } = useCastDiscover();
   const mediaDetail = useMediaDetail();
-  const { openDetail, detailPanelEnabled } = useMediaDetailActions();
+  const { openLibraryDetail, detailPanelEnabled } = useMediaDetailActions();
 
-  const detailActive = detailPanelEnabled && mediaDetail?.activeTitle?.id === title.id;
+  const detailActive =
+    detailPanelEnabled && isLibraryDetailActive(mediaDetail?.activeSelection, title);
 
   function handleTitleDetailClick(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    openDetail?.(title);
+    openLibraryDetail?.(title);
   }
 
   const [subtitleOpen, setSubtitleOpen] = useState(false);

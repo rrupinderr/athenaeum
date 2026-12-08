@@ -9,7 +9,9 @@ import { buildLetterboxdUrl, buildTmdbUrl, openExternal } from "@/lib/external-l
 import { isTvSeries, seriesProgress } from "@/lib/series";
 import { buildWebSearchUrl } from "@/lib/web-search";
 import { deleteMedia, explorePath, playPath, useLibrary } from "./LibraryProvider";
-import { useMediaDetail } from "./MediaDetailContext";
+import { useMediaDetail, type MediaDetailSelection } from "./MediaDetailContext";
+import type { FilmographyItem } from "@/types/library";
+import { resolveFilmographyStateId } from "@/lib/tmdb-match";
 import { SubtitleModal } from "./SubtitleModal";
 import { useCastDiscover } from "./useCastDiscover";
 import { useDirectorNavigation } from "./useDirectorNavigation";
@@ -38,12 +40,19 @@ function normalizeSubs(sub?: SubtitleInfo): SubtitleInfo {
   };
 }
 
-export function MediaDetailPanel() {
-  const ctx = useMediaDetail();
-  const title = ctx?.activeTitle ?? null;
-  const closeDetail = ctx?.closeDetail;
-
-  if (!title) return null;
+function DetailPanelChrome({
+  selection,
+  onClose,
+}: {
+  selection: MediaDetailSelection;
+  onClose?: () => void;
+}) {
+  const body =
+    selection.kind === "library" ? (
+      <LibraryPanelBody title={selection.title} onClose={onClose} />
+    ) : (
+      <MissingPanelBody item={selection.item} onClose={onClose} />
+    );
 
   return (
     <>
@@ -51,25 +60,32 @@ export function MediaDetailPanel() {
         className="media-detail-panel custom-scrollbar shrink-0 hidden lg:flex flex-col border-l border-[var(--border)] bg-[rgba(13,21,38,0.75)]"
         aria-label="Title details"
       >
-        <PanelBody title={title} onClose={closeDetail} />
+        {body}
       </aside>
       <button
         type="button"
         className="fixed inset-0 z-[60] bg-black/50 lg:hidden"
         aria-label="Close details"
-        onClick={() => closeDetail?.()}
+        onClick={() => onClose?.()}
       />
       <aside
         className="media-detail-panel media-detail-panel-drawer custom-scrollbar fixed inset-y-0 right-0 z-[70] flex lg:hidden flex-col w-[min(100vw,22rem)] shadow-2xl"
         aria-label="Title details"
       >
-        <PanelBody title={title} onClose={closeDetail} />
+        {body}
       </aside>
     </>
   );
 }
 
-function PanelBody({
+export function MediaDetailPanel() {
+  const ctx = useMediaDetail();
+  const selection = ctx?.activeSelection ?? null;
+  if (!selection) return null;
+  return <DetailPanelChrome selection={selection} onClose={ctx?.closeDetail} />;
+}
+
+function LibraryPanelBody({
   title,
   onClose,
 }: {
@@ -356,6 +372,170 @@ function PanelBody({
           }}
         />
       )}
+    </div>
+  );
+}
+
+function MissingPanelBody({
+  item,
+  onClose,
+}: {
+  item: FilmographyItem;
+  onClose?: () => void;
+}) {
+  const { onDirectorClick } = useDirectorNavigation();
+  const { onCastClick } = useCastDiscover();
+  const { watched, favorites, toggleWatched, toggleFavorite, toast } = useLibrary();
+  const stateId = resolveFilmographyStateId(item);
+  const isWatched = watched.has(stateId);
+  const isFav = favorites.has(stateId);
+  const credits = useTmdbCredits(item.tmdb_id, "movie", true);
+
+  const directors = useMemo(() => credits?.directors ?? [], [credits?.directors]);
+
+  async function handlePrimary() {
+    if (item.in_library && item.video_path) {
+      const r = await playPath(item.video_path);
+      if (r.ok) toast("Opening in VLC…");
+      else toast(r.error || "Playback failed", "err");
+      return;
+    }
+    openExternal(buildWebSearchUrl(item.title, item.year, "movie"));
+  }
+
+  return (
+    <div className="flex flex-col h-full max-h-[calc(100vh-56px)] sticky top-14 w-80 xl:w-96">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--border)] shrink-0">
+        <span className="text-[0.65rem] uppercase tracking-wide text-[var(--muted)]">Details</span>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-xs text-[var(--muted)] hover:text-[var(--text)] px-2 py-1 rounded border border-[var(--border)]"
+          >
+            Close
+          </button>
+        )}
+      </div>
+      <div className="flex-1 overflow-y-auto p-4">
+        <div key={item.tmdb_id} className="media-detail-panel-content media-detail-panel-inner">
+          <span
+            className={`inline-block mb-3 badge-pill text-[0.65rem] ${
+              item.in_library ? "badge-watched" : "badge-cc-none"
+            }`}
+          >
+            {item.in_library ? "In library" : "Not in library"}
+          </span>
+          <div className="flex gap-3">
+            <div className="w-24 shrink-0 rounded-lg overflow-hidden border border-[var(--border)] aspect-[2/3] bg-[var(--surface2)]">
+              {item.poster ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.poster} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-2xl opacity-30">🎬</div>
+              )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-bold leading-snug">{item.title}</h2>
+              <p className="text-xs text-[var(--muted)] mt-1">{item.year || "—"}</p>
+            </div>
+          </div>
+
+          {directors.length > 0 && (
+            <p className="text-xs mt-3 leading-relaxed">
+              <span className="text-[var(--muted)] uppercase tracking-wide text-[0.6rem]">Director · </span>
+              {directors.map((name, i) => (
+                <span key={name}>
+                  {i > 0 && ", "}
+                  <button
+                    type="button"
+                    className="text-[var(--accent2-bright)] hover:underline"
+                    onClick={() => onDirectorClick(name)}
+                  >
+                    {name}
+                  </button>
+                </span>
+              ))}
+            </p>
+          )}
+
+          {item.overview?.trim() && (
+            <p className="text-sm text-[var(--muted)] mt-3 leading-relaxed">{item.overview}</p>
+          )}
+
+          {credits?.cast && credits.cast.length > 0 && (
+            <p className="text-xs mt-3 leading-relaxed">
+              <span className="text-[var(--muted)] uppercase tracking-wide text-[0.6rem]">Cast · </span>
+              {credits.cast.slice(0, 12).map((name, i) => (
+                <span key={`${name}-${i}`}>
+                  {i > 0 && ", "}
+                  <button
+                    type="button"
+                    className="text-[var(--text)]/85 hover:underline"
+                    onClick={() => onCastClick(name)}
+                  >
+                    {name}
+                  </button>
+                </span>
+              ))}
+            </p>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handlePrimary}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--accent)] text-white hover:opacity-90"
+            >
+              {item.in_library && item.video_path ? "Play in VLC" : "Search 1337x"}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleWatched(stateId)}
+              className={`px-3 py-1.5 rounded-lg text-xs border ${
+                isWatched
+                  ? "border-[var(--owned)] text-[var(--owned)]"
+                  : "border-[var(--border)] text-[var(--muted)]"
+              }`}
+            >
+              {isWatched ? "Watched" : "Mark watched"}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleFavorite(stateId)}
+              className={`px-3 py-1.5 rounded-lg text-xs border ${
+                isFav ? "border-[var(--fav)] text-[var(--fav)]" : "border-[var(--border)] text-[var(--muted)]"
+              }`}
+            >
+              {isFav ? "Favorited" : "Favorite"}
+            </button>
+          </div>
+
+          <div className="mt-4 pt-3 border-t border-[var(--border)] flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="px-2.5 py-1 rounded-full text-[0.65rem] font-semibold border border-[var(--border)] text-[var(--muted)] hover:border-[var(--accent2-bright)] hover:text-[var(--text)]"
+              onClick={() => openExternal(item.tmdb_url)}
+            >
+              TMDB
+            </button>
+            <button
+              type="button"
+              className="px-2.5 py-1 rounded-full text-[0.65rem] font-semibold border border-[var(--border)] text-[var(--muted)] hover:border-[var(--accent2-bright)] hover:text-[var(--text)]"
+              onClick={() => openExternal(buildLetterboxdUrl(item.title, item.year, "movie"))}
+            >
+              Letterboxd
+            </button>
+            <button
+              type="button"
+              className="px-2.5 py-1 rounded-full text-[0.65rem] font-semibold border border-[var(--border)] text-[var(--muted)] hover:border-[var(--accent2-bright)] hover:text-[var(--text)]"
+              onClick={() => openExternal(buildWebSearchUrl(item.title, item.year, "movie"))}
+            >
+              1337x
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
